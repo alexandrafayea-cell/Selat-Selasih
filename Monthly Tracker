@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prawn Farm Cash Flow Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;font-size:14px;color:#1a1a1a;background:#fff}
+.app{padding:1rem}
+h1{font-size:17px;font-weight:600;margin-bottom:2px}
+.sub{font-size:11px;color:#666;margin-bottom:1rem}
+.tabs{display:flex;gap:4px;background:#f3f4f6;padding:4px;border-radius:8px;margin-bottom:1rem;flex-wrap:wrap}
+.tab{padding:6px 14px;border:none;background:transparent;cursor:pointer;border-radius:6px;font-size:13px;color:#555}
+.tab.active{background:#fff;color:#111;font-weight:500;box-shadow:0 0 0 0.5px #ddd}
+.yr-tabs{display:flex;gap:4px;margin:0}
+.yr-tab{padding:4px 12px;border:1px solid #ddd;border-radius:20px;cursor:pointer;font-size:12px;background:#fff;color:#555}
+.yr-tab.active{background:#185FA5;color:#fff;border-color:#185FA5}
+select{padding:5px 10px;border:1px solid #ddd;border-radius:6px;font-size:13px;font-family:inherit}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:1rem}
+.card{background:#f9fafb;border-radius:8px;padding:.75rem;text-align:center;border:1px solid #eee}
+.card .lbl{font-size:11px;color:#777;margin-bottom:4px}
+.card .val{font-size:16px;font-weight:600}
+.green{color:#0F6E56}.red{color:#c0392b}.blue{color:#185FA5}.amber{color:#854F0B}
+.section{border:1px solid #e5e7eb;border-radius:8px;margin-bottom:1rem;overflow:hidden}
+.sec-head{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:#f9fafb;border-bottom:1px solid #e5e7eb;flex-wrap:wrap;gap:4px}
+.sec-head .title{font-weight:600;font-size:13px}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;background:#e6f1fb;color:#185FA5}
+.page{display:none}.page.active{display:block}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:7px 8px;text-align:right;color:#888;font-weight:400;border-bottom:1px solid #eee;font-size:11px;white-space:nowrap;background:#fafafa}
+th:first-child{text-align:left;padding-left:12px}
+td{padding:3px 4px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+td:first-child{padding-left:10px}
+tr:last-child td{border-bottom:none}
+tr.tot td{font-weight:600;background:#f9fafb;border-top:1px solid #ddd}
+tr.grp-lbl td{padding:5px 10px;font-size:11px;font-weight:600;background:#f3f4f6;color:#555;border-top:1px solid #e5e7eb}
+.sc{display:flex;flex-direction:column;gap:2px;padding:2px 0;min-width:110px}
+.sc-row{display:flex;align-items:center;gap:3px}
+.sc-lbl{font-size:9px;color:#aaa;width:30px;text-align:right;flex-shrink:0}
+.sc-computed{font-size:11px;font-weight:700;color:#0F6E56;text-align:right;padding:2px 5px;background:#e8f5f1;border-radius:3px;flex:1}
+.sc-computed.empty{color:#bbb;font-weight:400;background:#f9fafb}
+.ni{width:100%;padding:3px 5px;border:1px solid #eee;border-radius:3px;background:#fff;font-size:11px;text-align:right;font-family:inherit;transition:border .15s}
+.ni:focus{border-color:#185FA5;outline:none}
+.ni.av{color:#854F0B}.ni.bv{color:#185FA5}.ni.rv{color:#c0392b}.ni.gv{color:#0F6E56}
+.name-inp{border:1px solid transparent;background:transparent;font-size:12px;color:#111;width:120px;padding:3px 5px;border-radius:3px;font-family:inherit;font-weight:600}
+.name-inp:hover{border-color:#ddd}
+.name-inp:focus{border-color:#185FA5;outline:none;background:#fff}
+.comp{padding:4px 8px;text-align:right;font-size:12px;white-space:nowrap}
+.btn{padding:5px 12px;border:1px solid #ddd;border-radius:6px;cursor:pointer;font-size:12px;background:#fff;font-family:inherit}
+.btn:hover{background:#f3f4f6}
+.btn-p{background:#185FA5;color:#fff;border-color:#185FA5}.btn-p:hover{background:#0f4a82}
+.btn-g{background:#0F6E56;color:#fff;border-color:#0F6E56}.btn-g:hover{background:#085041}
+.btn-print{background:#854F0B;color:#fff;border-color:#854F0B}
+.btn-d{color:#c0392b;border:none;background:transparent;padding:3px 6px;cursor:pointer;border-radius:4px;font-size:11px}
+.btn-d:hover{background:#fde8e8}
+.add-form{display:flex;gap:6px;padding:8px 12px;align-items:center;border-top:1px solid #eee;background:#f9fafb;flex-wrap:wrap}
+.add-form input,.add-form select{padding:5px 8px;border:1px solid #ddd;border-radius:6px;background:#fff;font-size:12px;font-family:inherit}
+.acc-row{cursor:pointer}
+.acc-row:hover td{background:#f9fafb}
+.chev{font-style:normal;color:#aaa;margin-right:4px}
+.sub-grp{display:none}
+.sub-grp.open{display:table-row-group}
+.sub-tr td{background:#f9fafb!important;font-size:11px}
+.sub-tr td:first-child{padding-left:24px}
+.toast{position:fixed;bottom:16px;right:16px;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.sync-bar{display:flex;align-items:center;gap:8px;padding:6px 14px;background:#e8f5f1;border-bottom:1px solid #c8e6da;font-size:11px;color:#0F6E56;flex-wrap:wrap}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#0F6E56;flex-shrink:0}
+.sync-dot.syncing{background:#854F0B;animation:blink .8s infinite}
+.sync-dot.error{background:#c0392b}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:14px}
+.spinner{width:36px;height:36px;border:3px solid #e5e7eb;border-top-color:#185FA5;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar-chart{display:flex;gap:3px;align-items:flex-end;height:80px;margin:12px 12px 4px}
+.bg-grp{display:flex;flex-direction:column;align-items:center;flex:1;gap:2px;min-width:0}
+.brs{display:flex;gap:2px;align-items:flex-end;width:100%;justify-content:center}
+.b{width:9px;border-radius:2px 2px 0 0}
+.bi{background:#1D9E75}.bo{background:#E24B4A}
+.bl{font-size:9px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;text-align:center}
+.hint{font-size:11px;color:#aaa;padding:6px 14px;border-top:1px solid #eee}
+.firebase-setup{background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:1rem;margin-bottom:1rem;font-size:13px;line-height:1.7}
+.firebase-setup h3{font-size:14px;font-weight:600;margin-bottom:8px;color:#856404}
+.firebase-setup code{background:#f8f9fa;border:1px solid #dee2e6;border-radius:3px;padding:1px 5px;font-size:12px;font-family:monospace}
+.firebase-setup input{width:100%;padding:6px 10px;border:1px solid #ddd;border-radius:6px;font-size:12px;font-family:monospace;margin-top:4px}
+@media print{
+  .no-print{display:none!important}
+  .sync-bar{display:none}
+  body{font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div style="font-size:13px;color:#555;font-weight:500">Loading Prawn Farm Tracker...</div>
+  <div style="font-size:11px;color:#aaa" id="load-msg">Connecting to database...</div>
+</div>
+
+<div id="main-app" style="display:none">
+
+<!-- Firebase config banner (shown only if not configured) -->
+<div class="firebase-setup no-print" id="firebase-banner" style="display:none;padding:1rem">
+  <h3>⚙️ One-time Firebase Setup Required</h3>
+  <p>To enable live sync, paste your Firebase config below. See <code>SETUP.md</code> for instructions.</p>
+  <br>
+  <label style="font-size:12px;font-weight:600">Firebase API Key:</label>
+  <input type="text" id="fb-apikey" placeholder="AIzaSy...">
+  <label style="font-size:12px;font-weight:600;margin-top:8px;display:block">Project ID:</label>
+  <input type="text" id="fb-projectid" placeholder="my-prawn-farm">
+  <br>
+  <button class="btn btn-p" style="margin-top:8px" onclick="saveFirebaseConfig()">💾 Save Config</button>
+</div>
+
+<!-- Sync bar -->
+<div class="sync-bar" id="sync-bar">
+  <span class="sync-dot" id="sync-dot"></span>
+  <span id="sync-status">Connecting...</span>
+  <span style="margin-left:auto;color:#888;font-size:11px" id="sync-time"></span>
+  <button class="btn btn-g no-print" style="font-size:11px;padding:3px 10px" onclick="saveToFirebase()">☁️ Save</button>
+</div>
+
+<div class="app">
+<h1>🦐 Prawn Farm Cash Flow Tracker</h1>
+<div class="sub">RE: PRAWN FARM — MYR (RM) · Live sync enabled · Enter kg + RM/kg → Sales auto-computes</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showPage('dash',this)">Dashboard</button>
+  <button class="tab" onclick="showPage('cf',this)">Cash Flow</button>
+  <button class="tab" onclick="showPage('exp',this)">Expenditure</button>
+  <button class="tab" onclick="showPage('report',this)">🖨 Print Report</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="page-dash" class="page active">
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:1rem;flex-wrap:wrap">
+    <div class="yr-tabs" id="d-yr"></div>
+    <select id="d-mo" onchange="renderDash()"></select>
+  </div>
+  <div class="cards" id="d-cards"></div>
+  <div class="section">
+    <div class="sec-head">
+      <div class="title">Monthly Sales vs Cost</div>
+      <div style="display:flex;gap:8px;font-size:11px;color:#888">
+        <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#1D9E75;margin-right:3px"></span>Sales</span>
+        <span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#E24B4A;margin-right:3px"></span>Cost</span>
+      </div>
+    </div>
+    <div class="bar-chart" id="d-chart"></div>
+  </div>
+  <div class="section">
+    <div class="sec-head"><div class="title">Sales Summary</div><span class="badge">kg × RM/kg = auto-computed</span></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Source</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th><th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th><th>Total RM</th><th>Total kg</th><th>Avg RM/kg</th></tr></thead>
+      <tbody id="d-sales-body"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- CASH FLOW -->
+<div id="page-cf" class="page">
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:1rem;flex-wrap:wrap" class="no-print">
+    <div class="yr-tabs" id="cf-yr"></div>
+  </div>
+  <div id="cf-content"></div>
+</div>
+
+<!-- EXPENDITURE -->
+<div id="page-exp" class="page">
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:1rem;flex-wrap:wrap" class="no-print">
+    <div class="yr-tabs" id="exp-yr"></div>
+  </div>
+  <div id="exp-content"></div>
+</div>
+
+<!-- PRINT REPORT -->
+<div id="page-report" class="page">
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:1rem;flex-wrap:wrap" class="no-print">
+    <div class="yr-tabs" id="rep-yr"></div>
+    <select id="rep-mo"></select>
+    <button class="btn btn-print" onclick="window.print()">🖨 Print / Save as PDF</button>
+  </div>
+  <div id="rep-content"></div>
+</div>
+
+</div><!-- end app -->
+</div><!-- end main-app -->
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+window._fbSet = set;
+window._fbRef = ref;
+window._fbGet = get;
+window._fbOnValue = onValue;
+
+// Load saved config from localStorage
+var apiKey = localStorage.getItem('fb_apiKey');
+var projectId = localStorage.getItem('fb_projectId');
+
+if(apiKey && projectId){
+  try{
+    var app = initializeApp({
+      apiKey: apiKey,
+      authDomain: projectId+".firebaseapp.com",
+      databaseURL: "https://"+projectId+"-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: projectId
+    });
+    var db = getDatabase(app);
+    window._db = db;
+    window._fbReady = true;
+  } catch(e){
+    window._fbReady = false;
+    window._fbError = e.message;
+  }
+} else {
+  window._fbReady = false;
+}
+
+// Signal app to start
+window._fbInitDone = true;
+document.dispatchEvent(new Event('fb-ready'));
+</script>
+
+<script>
+var MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var MS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmt(n){return'RM '+Number(n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtN(n){return Number(n||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function sum(a){var s=0;for(var i=0;i<a.length;i++)s+=parseFloat(a[i])||0;return s;}
+function toast(msg,col){var t=document.getElementById('toast');t.textContent=msg;t.style.background=col||'#0F6E56';t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2500);}
+
+var SEED={
+  2026:{inflow:{'Sales':{weight:[0,0,0,0,0,0,0,0,0,0,0,0],avgPrice:[0,0,0,0,0,0,0,0,0,0,0,0],amount:[71013.6,37864.8,5212.8,2577.6,35460,0,0,0,0,0,0,0]}},openBal:[45740.87,98117.51,85129.4,27454.25,301.77,0,0,0,0,0,0,0],closeBal:[98117.51,85129.4,27454.25,301.77,15521.11,0,0,0,0,0,0,0],cost:{'Rental':[0,0,3600.1,0,0,0,0,0,0,0,0,0],'Salary':[7500.1,6900.1,7135.1,7980,0,0,0,0,0,0,0,0],'Feedstock':[5875,2695.1,8985.2,11228.6,3988.1,0,0,0,0,0,0,0],'Post Larvae':[0,21600.2,19650.3,0,11400.3,0,0,0,0,0,0,0],'Utilities':[1808.4,1623.7,298.5,0,939.3,0,0,0,0,0,0,0],'Others':[115,0,2541.1,0,3252.4,0,0,0,0,0,0,0],'Claims':[1406.28,924.27,806.38,2001.91,1181.95,0,0,0,0,0,0,0],'Incentive':[6363,1759,0,0,0,0,0,0,0,0,0,0]},exp:{capital:{'Equipment Purchase':[760.1,0,0,15366.5,3750.1,0,0,0,0,0,0,0],'Equipment Repair':[250,1190,6518.1,0,0,0,0,0,0,0,0,0],'Construction':[0,0,17000.1,0,0,0,0,0,0,0,0,0]},other:{'Income Tax':[197,197,1505,1505,500,0,0,0,0,0,0,0],'MBPJ':[0,1576.2,0,0,0,0,0,0,0,0,0,0],'Thiang Tax Services':[0,4844.37,0,0,0,0,0,0,0,0,0,0],'Koo & Partners':[0,364.5,0,0,142.5,0,0,0,0,0,0,0],'PTG (Quit Rent)':[0,0,0,0,569,0,0,0,0,0,0,0],'Others':[0,8160.3,0,0,0,0,0,0,0,0,0,0]},condo:{gain:{'A-18-16':[1800,1800,1800,1800,1800,0,0,0,0,0,0,0],'A-18-18':[5000,0,2000,2000,2000,0,0,0,0,0,0,0],'B-15-08':[2500,2500,2500,2500,5956,0,0,0,0,0,0,0]},exp:{'Condo Expenses':[-4663.53,-370.1,0,0,-1044.74,0,0,0,0,0,0,0],'Condo Mgmt Fee':[-1148.07,-1148.07,-1148.07,-1148.07,-1148.07,0,0,0,0,0,0,0],'Refund Deposit':[0,0,0,0,-5600.2,0,0,0,0,0,0,0]}}}},
+  2025:{inflow:{'Sales':{weight:[0,0,0,0,0,0,0,0,0,0,0,0],avgPrice:[0,0,0,0,0,0,0,0,0,0,0,0],amount:[40180,46991,48685,44541,5761,17535,55493.8,66794.4,11959.2,0,22075.2,72900]}},openBal:[7433.52,29.53,30290.45,39116.49,43576.2,13288.13,10248.59,38099.02,89333.27,77522.6,52558.4,49729.6],closeBal:[29.53,30290.45,39116.49,43576.2,13288.13,10248.59,38099.02,89333.27,77522.6,52558.4,49729.6,45740.87],cost:{'Rental':[0,0,7200.1,0,0,0,0,0,0,0,0,0],'Salary':[7200.1,500.1,13900.1,7200.1,7200.1,7200.1,7200.1,7200.1,7700.2,6700,7200.1,7200.1],'Feedstock':[14460,15145,6047.6,6215,4962,9350,9350,8232.1,6210,5510,4962,9102],'Post Larvae':[0,0,0,20250.1,13500.1,13200.1,6240.1,0,0,12375.1,0,0],'Utilities':[1955,1953.35,1865.7,1735.95,1790.55,1541.25,1713,1738.3,1931.4,2120.7,2061.75,1828.65],'Others':[305,297.92,171,0,297.55,0,0,579.5,69,2299.4,1729.7,75],'Claims':[0,186.34,242,706.87,0,1327.13,0,359.28,1513.1,1877.87,232.18,368.61],'Incentive':[2240,4395,3455,2863,0,0,4321,5777,0,0,0,6625]},exp:{capital:{'Equipment Purchase':[740.1,0,780.1,0,2686.2,350.1,0,0,0,8909.3,0,0],'Equipment Repair':[0,0,0,0,0,0,0,1120,0,0,0,0]},other:{'Income Tax':[0,0,0,0,301,301,301,301,301,197,197,197],'Vehicles':[3370.1,3370.1,3370.1,3370.1,3370.1,3370.1,3370.1,3370.1,3370.1,3370.1,3370.1,3370.1],'MBPJ':[0,1576.2,0,0,0,0,0,1576.2,0,0,0,0],'Thiang Tax Services':[8178.92,0,535.2,0,0,0,0,0,0,0,0,0],'Koo & Partners':[167.5,0,0,150,0,170,0,0,0,0,148,0],'Wages':[1050,0,2450,1050,1050,0,0,0,0,0,0,0],'Others':[0,0,6626.89,0,200.1,0,0,0,50,0,0,540.1]},condo:{gain:{'A-18-16':[0,3400,0,3400,0,1700,1700,3400,0,3400,1700,1700],'A-18-18':[1800,1800,1800,1800,1800,1800,1800,1800,1800,1800,1800,0],'B-15-08':[0,3500,0,0,6250,2500,2500,2500,2500,2500,2500,2500]},exp:{'Condo Expenses':[-794,0,0,0,-4730.3,-803.39,0,0,0,-531.76,0,-634],'Condo Mgmt Fee':[-1148.07,-1148.07,-1148.07,-1148.07,-1148.07,-1148.07,-1148.07,-1148.07,-1148.07,-1148.07,-1148.07,-1148.07]}}}},
+  2024:{inflow:{'Sales':{weight:[0,0,0,0,0,0,0,0,0,0,0,0],avgPrice:[0,0,0,0,0,0,0,0,0,0,0,0],amount:[0,19672.4,21039.2,8105.6,680,9912.71,24398.08,15050,0,21987,46200,16303]}},openBal:[0,0,0,0,0,0,0,0,0,0,0,0],closeBal:[0,0,0,0,0,0,0,0,0,0,0,0],cost:{'Rental':[0,0,7200.1,5000.1,0,0,0,0,0,0,0,0],'Salary':[0,5793.41,8700.3,8700.4,8874.7,9840.5,10500.6,11000.3,7200.1,7500.2,6900.1,6561.39],'Feedstock':[0,5420,2685,5920,0,6349.1,5500,3367.1,5840.1,8198,5748,8441],'Post Larvae':[0,6300.1,0,10800.1,0,0,0,23000.2,13200.1,0,0,19350.2],'Utilities':[0,0,4263.1,0,2379.15,1412.15,1087.25,779.9,3117.55,1589.7,1488.55,1903],'Others':[0,0,695,1148,0,1062.2,4189.7,141,343,210.8,1494.1,150],'Claims':[0,0,1956.15,1642.1,670.15,50.1,0,50.1,1840.19,1385.56,0,906.29],'Incentive':[0,0,0,0,0,0,0,0,0,0,3100,0]},exp:{capital:{'Equipment Purchase':[0,0,4990,11930.1,10630.1,11540.1,0,3010,1650,3100.2,1400,3900.1],'Equipment Repair':[0,0,3968.1,0,0,0,0,220.1,938.2,-326,0,650]},other:{'Income Tax':[0,1190,1190,1249,0,1700,850,850,850,0,1390.35,0],'Vehicles':[0,0,0,3370.1,3370.1,3370.1,3370.1,3370.1,3370.1,3370.1,3370.1,3370.1],'MBPJ':[0,1263.16,0,0,0,0,1263.24,0,0,0,0,0],'Thiang Tax Services':[0,0,3377.15,0,0,0,0,0,0,0,0,0],'Koo & Partners':[0,142.5,0,485,0,0,0,325,0,0,0,0],'Wages':[0,700,1050,1050,1050,1050,1050,1050,1050,1050,1050,1050],'Legal Fees':[0,0,0,0,0,0,7985.3,0,0,0,0,0],'Others':[0,0,900.2,0,1177.9,0,3336.1,0,0,0,600.1,0]},condo:{gain:{'A-18-16':[0,1700,1700,1700,3400,0,1700,1700,1700,3400,1700,1700],'A-18-18':[0,1700,1700,1700,1700,1700,1700,1700,1700,1700,1700,1700],'B-15-08':[0,2400,2400,2400,2400,2400,2400,2400,2400,0,0,0]},exp:{'Condo Expenses':[0,-764,-1420.1,0,0,0,0,0,0,0,0,0],'Condo Mgmt Fee':[0,-1284.98,-974.98,-1148.17,-1148.17,-1148.17,-1148.07,-1148.07,-1148.07,-1148.07,-1148.07,-1148.07]}}}}
+};
+
+var D = JSON.parse(JSON.stringify(SEED));
+var saveTimer = null;
+var dY=2026,cfY=2026,expY=2026,repY=2026;
+
+function migrate(data){
+  [2024,2025,2026].forEach(function(y){
+    var inf=data[y].inflow;
+    Object.keys(inf).forEach(function(k){
+      if(Array.isArray(inf[k])){inf[k]={weight:new Array(12).fill(0),avgPrice:new Array(12).fill(0),amount:inf[k]};}
+      if(!inf[k].weight)inf[k].weight=new Array(12).fill(0);
+      if(!inf[k].avgPrice)inf[k].avgPrice=new Array(12).fill(0);
+      if(!inf[k].amount)inf[k].amount=new Array(12).fill(0);
+    });
+  });
+  return data;
+}
+
+function setSyncStatus(s,msg){
+  var dot=document.getElementById('sync-dot'),st=document.getElementById('sync-status');
+  if(!dot||!st)return;
+  dot.className='sync-dot';
+  if(s==='syncing'){dot.classList.add('syncing');st.textContent=msg||'Saving...';}
+  else if(s==='error'){dot.classList.add('error');st.textContent=msg||'Error';}
+  else{st.textContent=msg||'Live — all viewers see the same data';}
+  if(s==='ok'){var te=document.getElementById('sync-time');if(te)te.textContent='Saved '+new Date().toLocaleTimeString('en-MY',{hour:'2-digit',minute:'2-digit'});}
+}
+
+function saveFirebaseConfig(){
+  var k=document.getElementById('fb-apikey').value.trim();
+  var p=document.getElementById('fb-projectid').value.trim();
+  if(!k||!p){toast('Please fill both fields','#c0392b');return;}
+  localStorage.setItem('fb_apiKey',k);
+  localStorage.setItem('fb_projectId',p);
+  toast('Config saved! Reloading...');
+  setTimeout(function(){location.reload();},1000);
+}
+
+async function saveToFirebase(){
+  if(!window._fbReady||!window._db){
+    // fallback to localStorage
+    localStorage.setItem('pf_data',JSON.stringify(D));
+    setSyncStatus('ok','Saved locally (Firebase not configured)');
+    toast('Saved locally');
+    return;
+  }
+  setSyncStatus('syncing','Saving to Firebase...');
+  try{
+    await window._fbSet(window._fbRef(window._db,'prawnfarm/data'),D);
+    setSyncStatus('ok','✅ Saved — boss sees this update now');
+    toast('☁️ Saved! Everyone sees the update.');
+  }catch(e){
+    setSyncStatus('error','Save failed: '+e.message);
+    toast('Save failed','#c0392b');
+  }
+}
+
+function autoSave(){
+  clearTimeout(saveTimer);
+  setSyncStatus('syncing','Saving...');
+  saveTimer=setTimeout(saveToFirebase,1500);
+}
+
+// Load data
+document.addEventListener('fb-ready',async function(){
+  var loadMsg=document.getElementById('load-msg');
+  if(!window._fbReady){
+    // No firebase config — show setup banner or load from localStorage
+    var apiKey=localStorage.getItem('fb_apiKey');
+    if(!apiKey){
+      if(loadMsg)loadMsg.textContent='No Firebase configured — loading local data';
+      document.getElementById('firebase-banner').style.display='block';
+      setSyncStatus('error','Not syncing — configure Firebase to enable live sync');
+    } else {
+      if(loadMsg)loadMsg.textContent='Firebase config error: '+(window._fbError||'unknown');
+      setSyncStatus('error','Firebase error — check SETUP.md');
+    }
+    var local=localStorage.getItem('pf_data');
+    if(local){try{D=migrate(JSON.parse(local));}catch(e){D=migrate(JSON.parse(JSON.stringify(SEED)));}}
+    else D=migrate(JSON.parse(JSON.stringify(SEED)));
+  } else {
+    // Firebase connected — load data and listen for changes
+    try{
+      if(loadMsg)loadMsg.textContent='Loading from Firebase...';
+      var snap=await window._fbGet(window._fbRef(window._db,'prawnfarm/data'));
+      if(snap.exists()){D=migrate(snap.val());}
+      else{D=migrate(JSON.parse(JSON.stringify(SEED)));await saveToFirebase();}
+      setSyncStatus('ok','Live — updates sync instantly');
+      // Listen for real-time updates from other users
+      window._fbOnValue(window._fbRef(window._db,'prawnfarm/data'),function(snapshot){
+        if(snapshot.exists()){
+          D=migrate(snapshot.val());
+          var cp=document.querySelector('.tab.active');
+          var pg=cp?cp.textContent.trim():'';
+          if(pg==='Dashboard')renderDash();
+          else if(pg==='Cash Flow')renderCF();
+          else if(pg==='Expenditure')renderExp();
+          else if(pg.includes('Print'))renderReport();
+          setSyncStatus('ok','Live — data refreshed');
+        }
+      });
+    }catch(e){
+      setSyncStatus('error','Could not load: '+e.message);
+      D=migrate(JSON.parse(JSON.stringify(SEED)));
+    }
+  }
+  document.getElementById('loading').style.display='none';
+  document.getElementById('main-app').style.display='block';
+  initAll();
+});
+
+// Helpers
+function salesByMonth(y){return MN.map(function(_,i){return Object.values(D[y].inflow).reduce(function(s,r){return s+(r.amount[i]||0);},0);});}
+function costByMonth(y){return MN.map(function(_,i){return Object.values(D[y].cost).reduce(function(s,a){return s+(a[i]||0);},0);});}
+
+function computeAndRefresh(y,rowKey,i){
+  var row=D[y].inflow[rowKey];
+  var w=parseFloat(row.weight[i])||0,p=parseFloat(row.avgPrice[i])||0;
+  if(w>0&&p>0)row.amount[i]=parseFloat((w*p).toFixed(2));
+  autoSave();
+  var sk=rowKey.replace(/\W/g,'');
+  var rmEl=document.getElementById('rm-'+y+'-'+sk+'-'+i);
+  if(rmEl){var amt=row.amount[i]||0;rmEl.textContent=amt>0?fmt(amt):'—';rmEl.className=amt>0?'sc-computed':'sc-computed empty';}
+  var rtEl=document.getElementById('rowtot-'+y+'-'+sk);if(rtEl)rtEl.textContent=fmt(sum(row.amount));
+  MN.forEach(function(_,mi){
+    var el=document.getElementById('intot-'+y+'-'+mi);
+    if(el){var t=Object.values(D[y].inflow).reduce(function(s,r){return s+(r.amount[mi]||0);},0);el.textContent=t?fmt(t):'—';}
+    var np=(salesByMonth(y)[mi]||0)-(costByMonth(y)[mi]||0);
+    var nel=document.getElementById('np-'+y+'-'+mi);if(nel){nel.textContent=np?fmt(np):'—';nel.className='comp '+(np>=0?'green':'red');}
+  });
+  var ig=document.getElementById('ingrand-'+y);if(ig)ig.textContent=fmt(sum(salesByMonth(y)));
+  var ng=document.getElementById('npgrand-'+y);if(ng){var npg=sum(salesByMonth(y))-sum(costByMonth(y));ng.textContent=fmt(npg);ng.className='val '+(npg>=0?'green':'red');}
+  renderDash();
+}
+
+function initYr(id,def,cb){
+  var c=document.getElementById(id);if(!c)return;c.innerHTML='';
+  [2024,2025,2026].forEach(function(y){
+    var b=document.createElement('button');b.className='yr-tab'+(y===def?' active':'');b.textContent=y;
+    b.onclick=function(){c.querySelectorAll('.yr-tab').forEach(function(x){x.classList.remove('active');});b.classList.add('active');cb(y);};
+    c.appendChild(b);
+  });
+}
+function initMo(id,defMo,cb){
+  var s=document.getElementById(id);if(!s)return;s.innerHTML='';
+  MN.forEach(function(m,i){var o=document.createElement('option');o.value=i;o.textContent=m;if(i===(defMo||4))o.selected=true;s.appendChild(o);});
+  if(cb)s.onchange=cb;
+}
+function showPage(p,btn){
+  document.querySelectorAll('.page').forEach(function(e){e.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(e){e.classList.remove('active');});
+  document.getElementById('page-'+p).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(p==='dash')renderDash();
+  if(p==='cf')renderCF();
+  if(p==='exp')renderExp();
+  if(p==='report')renderReport();
+}
+function initAll(){
+  initYr('d-yr',2026,function(y){dY=y;renderDash();});
+  initYr('cf-yr',2026,function(y){cfY=y;renderCF();});
+  initYr('exp-yr',2026,function(y){expY=y;renderExp();});
+  initYr('rep-yr',2026,function(y){repY=y;renderReport();});
+  initMo('d-mo',4,renderDash);
+  initMo('rep-mo',4,function(){renderReport();});
+  renderDash();
+}
+
+// Dashboard
+function renderDash(){
+  var y=dY,mi=parseInt(document.getElementById('d-mo').value);
+  var sb=salesByMonth(y),cb=costByMonth(y),tS=sum(sb),tC=sum(cb),net=tS-tC;
+  document.getElementById('d-cards').innerHTML=
+    '<div class="card"><div class="lbl">Total Sales ('+y+')</div><div class="val green">'+fmt(tS)+'</div></div>'+
+    '<div class="card"><div class="lbl">Total Cost ('+y+')</div><div class="val red">'+fmt(tC)+'</div></div>'+
+    '<div class="card"><div class="lbl">Net Profit ('+y+')</div><div class="val '+(net>=0?'green':'red')+'">'+fmt(net)+'</div></div>'+
+    '<div class="card"><div class="lbl">Opening Bal ('+MN[mi].slice(0,3)+')</div><div class="val blue">'+fmt(D[y].openBal[mi])+'</div></div>'+
+    '<div class="card"><div class="lbl">Closing Bal ('+MN[mi].slice(0,3)+')</div><div class="val blue">'+fmt(D[y].closeBal[mi])+'</div></div>';
+  var mx=Math.max.apply(null,sb.concat(cb).concat([1]));
+  document.getElementById('d-chart').innerHTML=sb.map(function(s,i){
+    return '<div class="bg-grp"><div class="brs"><div class="b bi" style="height:'+Math.round((s/mx)*72)+'px"></div><div class="b bo" style="height:'+Math.round(((cb[i]||0)/mx)*72)+'px"></div></div><div class="bl">'+MS[i]+'</div></div>';
+  }).join('');
+  var tbody=document.getElementById('d-sales-body');tbody.innerHTML='';
+  Object.keys(D[y].inflow).forEach(function(rk){
+    var row=D[y].inflow[rk],tAmt=sum(row.amount),tKg=sum(row.weight),avgP=tKg>0?(tAmt/tKg):0;
+    var tr=document.createElement('tr');
+    var td0=document.createElement('td');td0.style.cssText='padding-left:12px;font-weight:600;color:#0F6E56';td0.textContent=rk;tr.appendChild(td0);
+    MN.forEach(function(_,i){
+      var td=document.createElement('td');var amt=row.amount[i]||0,kg=row.weight[i]||0,ap=row.avgPrice[i]||0;
+      var h='<div style="font-size:11px;text-align:right;line-height:1.7">';
+      if(kg>0)h+='<div style="color:#854F0B">'+kg.toFixed(1)+' kg</div>';
+      if(ap>0)h+='<div style="color:#185FA5">RM '+ap.toFixed(2)+'/kg</div>';
+      if(amt>0)h+='<div style="color:#0F6E56;font-weight:700">'+fmt(amt)+'</div>';
+      if(!kg&&!ap&&!amt)h+='<div style="color:#ddd">—</div>';
+      h+='</div>';td.innerHTML=h;tr.appendChild(td);
+    });
+    [fmt(tAmt),tKg>0?(tKg.toFixed(1)+' kg'):'—',avgP>0?('RM '+avgP.toFixed(2)+'/kg'):'—'].forEach(function(v,vi){
+      var t=document.createElement('td');t.className='comp '+(vi===0?'green':vi===1?'amber':'blue');if(vi===0)t.style.fontWeight='700';t.textContent=v;tr.appendChild(t);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+// Cash Flow
+function renderCF(){
+  var y=cfY,sb=salesByMonth(y),cb=costByMonth(y),netM=MN.map(function(_,i){return(sb[i]||0)-(cb[i]||0);});
+  var cont=document.getElementById('cf-content');cont.innerHTML='';
+  var cd=document.createElement('div');cd.className='cards';
+  cd.innerHTML='<div class="card"><div class="lbl">Total Sales</div><div class="val green" id="ingrand-'+y+'">'+fmt(sum(sb))+'</div></div>'+
+    '<div class="card"><div class="lbl">Total Cost</div><div class="val red">'+fmt(sum(cb))+'</div></div>'+
+    '<div class="card"><div class="lbl">Net Profit</div><div class="val '+(sum(netM)>=0?'green':'red')+'" id="npgrand-'+y+'">'+fmt(sum(netM))+'</div></div>';
+  cont.appendChild(cd);
+  var inSec=document.createElement('div');inSec.className='section';
+  inSec.innerHTML='<div class="sec-head"><div class="title" style="color:#0F6E56">▼ Total Sales (kg × RM/kg)</div><div style="font-size:11px;background:#e8f5f1;color:#0F6E56;padding:3px 10px;border-radius:20px">Enter kg + RM/kg → RM auto-computes</div></div>';
+  var inWrap=document.createElement('div');inWrap.className='tbl-wrap';
+  var inTbl=document.createElement('table');
+  var thead=document.createElement('thead');var htr=document.createElement('tr');
+  var h0=document.createElement('th');h0.textContent='Source';h0.style.minWidth='120px';htr.appendChild(h0);
+  MN.forEach(function(m){var th=document.createElement('th');th.style.minWidth='110px';th.textContent=m.slice(0,3);htr.appendChild(th);});
+  var thT=document.createElement('th');thT.textContent='Total';thT.style.minWidth='90px';htr.appendChild(thT);
+  htr.appendChild(document.createElement('th'));thead.appendChild(htr);inTbl.appendChild(thead);
+  var inBody=document.createElement('tbody');
+  Object.keys(D[y].inflow).forEach(function(rowKey){
+    var row=D[y].inflow[rowKey],sk=rowKey.replace(/\W/g,'');
+    var tr=document.createElement('tr');
+    var nameTd=document.createElement('td');
+    var ni=document.createElement('input');ni.type='text';ni.className='name-inp';ni.value=rowKey;ni.style.color='#0F6E56';
+    ni.addEventListener('change',function(){var nk=ni.value.trim();if(nk&&nk!==rowKey&&!D[y].inflow[nk]){D[y].inflow[nk]=D[y].inflow[rowKey];delete D[y].inflow[rowKey];autoSave();renderCF();}});
+    nameTd.appendChild(ni);tr.appendChild(nameTd);
+    MN.forEach(function(_,i){
+      var td=document.createElement('td');var grp=document.createElement('div');grp.className='sc';
+      var wRow=document.createElement('div');wRow.className='sc-row';
+      var wLbl=document.createElement('span');wLbl.className='sc-lbl';wLbl.textContent='kg';
+      var wInp=document.createElement('input');wInp.type='number';wInp.step='0.01';wInp.className='ni av';wInp.value=row.weight[i]||'';wInp.placeholder='0';
+      wInp.addEventListener('focus',function(){wInp.select();});
+      wInp.addEventListener('input',function(){row.weight[i]=parseFloat(wInp.value)||0;computeAndRefresh(y,rowKey,i);});
+      wRow.appendChild(wLbl);wRow.appendChild(wInp);
+      var pRow=document.createElement('div');pRow.className='sc-row';
+      var pLbl=document.createElement('span');pLbl.className='sc-lbl';pLbl.textContent='RM/kg';
+      var pInp=document.createElement('input');pInp.type='number';pInp.step='0.01';pInp.className='ni bv';pInp.value=row.avgPrice[i]||'';pInp.placeholder='0';
+      pInp.addEventListener('focus',function(){pInp.select();});
+      pInp.addEventListener('input',function(){row.avgPrice[i]=parseFloat(pInp.value)||0;computeAndRefresh(y,rowKey,i);});
+      pRow.appendChild(pLbl);pRow.appendChild(pInp);
+      var rmRow=document.createElement('div');rmRow.className='sc-row';
+      var rmLbl=document.createElement('span');rmLbl.className='sc-lbl';rmLbl.textContent='RM';
+      var rmVal=document.createElement('span');rmVal.id='rm-'+y+'-'+sk+'-'+i;
+      var amt=row.amount[i]||0;rmVal.className=amt>0?'sc-computed':'sc-computed empty';rmVal.textContent=amt>0?fmt(amt):'—';
+      rmRow.appendChild(rmLbl);rmRow.appendChild(rmVal);
+      grp.appendChild(wRow);grp.appendChild(pRow);grp.appendChild(rmRow);td.appendChild(grp);tr.appendChild(td);
+    });
+    var totTd=document.createElement('td');totTd.className='comp green';totTd.style.fontWeight='700';totTd.id='rowtot-'+y+'-'+sk;totTd.textContent=fmt(sum(row.amount));tr.appendChild(totTd);
+    var delTd=document.createElement('td');
+    (function(k){var b=document.createElement('button');b.className='btn-d';b.title='Delete';b.textContent='✕';b.onclick=function(){if(Object.keys(D[y].inflow).length<=1){toast('Need at least one row','#c0392b');return;}delete D[y].inflow[k];autoSave();renderCF();};delTd.appendChild(b);})(rowKey);
+    tr.appendChild(delTd);inBody.appendChild(tr);
+  });
+  var totTr=document.createElement('tr');totTr.className='tot';totTr.innerHTML='<td style="padding-left:12px">Total Sales</td>';
+  MN.forEach(function(_,i){var td=document.createElement('td');td.className='comp green';td.id='intot-'+y+'-'+i;td.textContent=sb[i]?fmt(sb[i]):'—';totTr.appendChild(td);});
+  var tTd=document.createElement('td');tTd.className='comp green';tTd.textContent=fmt(sum(sb));totTr.appendChild(tTd);totTr.appendChild(document.createElement('td'));
+  inBody.appendChild(totTr);inTbl.appendChild(inBody);inWrap.appendChild(inTbl);inSec.appendChild(inWrap);
+  var balTbl=document.createElement('table');var balBody=document.createElement('tbody');
+  var dTr=document.createElement('tr');dTr.className='grp-lbl';dTr.innerHTML='<td colspan="15" style="color:#185FA5">Balances</td>';balBody.appendChild(dTr);
+  ['openBal','closeBal'].forEach(function(key){
+    var lbl=key==='openBal'?'Opening Balance':'Closing Balance';
+    var tr=document.createElement('tr');var td0=document.createElement('td');td0.innerHTML='<span style="color:#185FA5;font-size:12px;padding-left:4px">'+lbl+'</span>';tr.appendChild(td0);
+    MN.forEach(function(_,i){var td=document.createElement('td');var inp=document.createElement('input');inp.type='number';inp.step='0.01';inp.className='ni bv';inp.value=D[y][key][i]||'';inp.placeholder='0';inp.addEventListener('focus',function(){inp.select();});inp.addEventListener('input',function(){D[y][key][i]=parseFloat(inp.value)||0;autoSave();renderDash();});td.appendChild(inp);tr.appendChild(td);});
+    var tTd=document.createElement('td');tTd.className='comp blue';tTd.textContent='—';tr.appendChild(tTd);tr.appendChild(document.createElement('td'));balBody.appendChild(tr);
+  });
+  balTbl.appendChild(balBody);inSec.appendChild(balTbl);
+  var addIn=document.createElement('div');addIn.className='add-form';
+  addIn.innerHTML='<span style="font-size:12px;color:#666">Add inflow source:</span><input type="text" id="ni-name" placeholder="e.g. Export Sales..." style="max-width:180px"><button class="btn btn-p" onclick="addInflowRow('+y+')">+ Add Row</button>';
+  inSec.appendChild(addIn);cont.appendChild(inSec);
+  var costRefresh=function(){renderCF();renderDash();autoSave();};
+  var costSec=document.createElement('div');costSec.className='section';
+  costSec.innerHTML='<div class="sec-head"><div class="title" style="color:#c0392b">▲ Cost Breakdown</div><span class="badge" style="background:#fde8e8;color:#c0392b">Click row to expand</span></div>';
+  var costWrap=document.createElement('div');costWrap.className='tbl-wrap';
+  var costTbl=document.createElement('table');
+  costTbl.innerHTML='<thead><tr><th style="min-width:140px">Category</th>'+MN.map(function(m){return '<th style="min-width:70px">'+m.slice(0,3)+'</th>';}).join('')+'<th style="min-width:78px">Total</th><th></th></tr></thead>';
+  Object.keys(D[y].cost).forEach(function(cat){
+    var vals=D[y].cost[cat],uid='acc-'+y+'-'+cat.replace(/\W/g,''),subUid='sub-'+y+'-'+cat.replace(/\W/g,'');
+    var catBody=document.createElement('tbody');var catTr=document.createElement('tr');catTr.className='acc-row';
+    var catTd=document.createElement('td');catTd.style.paddingLeft='10px';
+    var chev=document.createElement('span');chev.className='chev';chev.id='chev-'+uid;chev.textContent='▶';catTd.appendChild(chev);
+    var nInp=document.createElement('input');nInp.type='text';nInp.className='name-inp';nInp.value=cat;
+    nInp.addEventListener('change',function(){var nk=nInp.value.trim();if(nk&&nk!==cat&&!D[y].cost[nk]){D[y].cost[nk]=D[y].cost[cat];delete D[y].cost[cat];if(D[y]._items&&D[y]._items[cat]){D[y]._items[nk]=D[y]._items[cat];delete D[y]._items[cat];}autoSave();renderCF();}});
+    catTd.appendChild(nInp);catTr.appendChild(catTd);
+    MN.forEach(function(_,i){var td=document.createElement('td');var inp=document.createElement('input');inp.type='number';inp.step='0.01';inp.className='ni rv';inp.value=D[y].cost[cat][i]||'';inp.placeholder='0';inp.addEventListener('focus',function(){inp.select();});inp.addEventListener('input',function(){D[y].cost[cat][i]=parseFloat(inp.value)||0;costRefresh();});td.appendChild(inp);catTr.appendChild(td);});
+    var catTotTd=document.createElement('td');catTotTd.className='comp red';catTotTd.textContent=fmt(sum(vals));catTr.appendChild(catTotTd);
+    var delTd=document.createElement('td');(function(c){var b=document.createElement('button');b.className='btn-d';b.title='Delete';b.textContent='✕';b.onclick=function(){delete D[y].cost[c];if(D[y]._items)delete D[y]._items[c];autoSave();renderCF();};delTd.appendChild(b);})(cat);catTr.appendChild(delTd);
+    catTr.addEventListener('click',function(e){if(e.target.tagName==='INPUT')return;var sub=document.getElementById(subUid);var cv=document.getElementById('chev-'+uid);var open=sub.classList.toggle('open');if(cv){cv.classList.toggle('open',open);cv.textContent=open?'▼':'▶';}});
+    catBody.appendChild(catTr);costTbl.appendChild(catBody);
+    if(!D[y]._items)D[y]._items={};if(!D[y]._items[cat])D[y]._items[cat]=[{name:cat,vals:vals.slice()}];
+    var subGrp=document.createElement('tbody');subGrp.id=subUid;subGrp.className='sub-grp';
+    D[y]._items[cat].forEach(function(item,li){
+      var liTr=document.createElement('tr');liTr.className='sub-tr';var liTd=document.createElement('td');liTd.style.paddingLeft='24px';
+      var liNm=document.createElement('input');liNm.type='text';liNm.className='name-inp';liNm.value=item.name;liNm.style.fontWeight='400';liNm.addEventListener('change',function(){item.name=liNm.value.trim();autoSave();});liTd.appendChild(liNm);liTr.appendChild(liTd);
+      MN.forEach(function(_,i){var td=document.createElement('td');(function(it){var inp=document.createElement('input');inp.type='number';inp.step='0.01';inp.className='ni rv';inp.value=it.vals[i]||'';inp.placeholder='0';inp.addEventListener('focus',function(){inp.select();});inp.addEventListener('input',function(){it.vals[i]=parseFloat(inp.value)||0;D[y].cost[cat][i]=D[y]._items[cat].reduce(function(s,x){return s+(x.vals[i]||0);},0);costRefresh();});td.appendChild(inp);})(item);liTr.appendChild(td);});
+      var lTot=document.createElement('td');lTot.className='comp red';lTot.textContent=fmt(sum(item.vals));liTr.appendChild(lTot);
+      var lDel=document.createElement('td');(function(idx){var b=document.createElement('button');b.className='btn-d';b.title='Delete';b.textContent='✕';b.onclick=function(){if(D[y]._items[cat].length<=1){toast('Need at least one item','#c0392b');return;}D[y]._items[cat].splice(idx,1);MN.forEach(function(_,i){D[y].cost[cat][i]=D[y]._items[cat].reduce(function(s,x){return s+(x.vals[i]||0);},0);});autoSave();renderCF();};lDel.appendChild(b);})(li);liTr.appendChild(lDel);subGrp.appendChild(liTr);
+    });
+    var addLiTr=document.createElement('tr');addLiTr.className='sub-tr';addLiTr.innerHTML='<td colspan="15" style="padding:5px 24px;background:#f3f4f6"><button class="btn" style="font-size:11px;padding:3px 8px" onclick="addLineItem(\''+cfY+'\',\''+cat+'\')">+ Add item in '+cat+'</button></td>';subGrp.appendChild(addLiTr);costTbl.appendChild(subGrp);
+  });
+  var cTotBody=document.createElement('tbody');var cTotTr=document.createElement('tr');cTotTr.className='tot';cTotTr.innerHTML='<td style="padding-left:12px">Total Cost</td>';
+  MN.forEach(function(_,i){var td=document.createElement('td');td.className='comp red';td.textContent=cb[i]?fmt(cb[i]):'—';cTotTr.appendChild(td);});
+  var cG=document.createElement('td');cG.className='comp red';cG.textContent=fmt(sum(cb));cTotTr.appendChild(cG);cTotTr.appendChild(document.createElement('td'));
+  cTotBody.appendChild(cTotTr);costTbl.appendChild(cTotBody);costWrap.appendChild(costTbl);costSec.appendChild(costWrap);
+  costSec.innerHTML+='<div class="hint">▶ Click a category row to expand and edit line items</div>';
+  var addCat=document.createElement('div');addCat.className='add-form';addCat.innerHTML='<span style="font-size:12px;color:#666">Add cost category:</span><input type="text" id="nc-name" placeholder="e.g. Transport..." style="max-width:180px"><button class="btn btn-p" onclick="addCostCat('+y+')">+ Add Category</button>';
+  costSec.appendChild(addCat);cont.appendChild(costSec);
+  var netSec=document.createElement('div');netSec.className='section';netSec.innerHTML='<div class="sec-head"><div class="title">Net Summary</div></div>';
+  var nWrap=document.createElement('div');nWrap.className='tbl-wrap';var nTbl=document.createElement('table');
+  nTbl.innerHTML='<thead><tr><th style="min-width:140px">Item</th>'+MN.map(function(m){return '<th style="min-width:70px">'+m.slice(0,3)+'</th>';}).join('')+'<th>Total</th></tr></thead>';
+  var nBody=document.createElement('tbody');
+  [['Total Sales',sb,'green'],['Total Cost',cb,'red'],['Net Profit',netM,'net']].forEach(function(row){
+    var lbl=row[0],arr=row[1],cls=row[2];var tr=document.createElement('tr');tr.className='tot';tr.innerHTML='<td style="padding-left:12px">'+lbl+'</td>';
+    arr.forEach(function(v,i){var td=document.createElement('td');var c=cls==='net'?(v>=0?'green':'red'):cls;td.className='comp '+c;td.textContent=v?fmt(v):'—';if(cls==='net')td.id='np-'+y+'-'+i;tr.appendChild(td);});
+    var tTd=document.createElement('td');var tc=cls==='net'?(sum(arr)>=0?'green':'red'):cls;tTd.className='comp '+tc;tTd.textContent=fmt(sum(arr));tr.appendChild(tTd);nBody.appendChild(tr);
+  });
+  nTbl.appendChild(nBody);nWrap.appendChild(nTbl);netSec.appendChild(nWrap);cont.appendChild(netSec);
+}
+
+function addInflowRow(y){var inp=document.getElementById('ni-name');var name=(inp.value||'').trim();if(!name){toast('Enter a source name','#c0392b');return;}if(D[y].inflow[name]){toast('Already exists','#c0392b');return;}D[y].inflow[name]={weight:new Array(12).fill(0),avgPrice:new Array(12).fill(0),amount:new Array(12).fill(0)};inp.value='';toast('"'+name+'" added!');autoSave();renderCF();renderDash();}
+function addCostCat(y){var inp=document.getElementById('nc-name');var name=(inp.value||'').trim();if(!name){toast('Enter a category name','#c0392b');return;}if(D[y].cost[name]){toast('Already exists','#c0392b');return;}D[y].cost[name]=new Array(12).fill(0);if(!D[y]._items)D[y]._items={};D[y]._items[name]=[{name:name,vals:new Array(12).fill(0)}];inp.value='';toast('"'+name+'" added!');autoSave();renderCF();renderDash();}
+function addLineItem(y,cat){if(!D[y]._items)D[y]._items={};if(!D[y]._items[cat])D[y]._items[cat]=[{name:cat,vals:D[y].cost[cat].slice()}];D[y]._items[cat].push({name:'New item',vals:new Array(12).fill(0)});autoSave();renderCF();}
+
+// Expenditure
+function renderExp(){
+  var y=expY,exp=D[y].exp,cont=document.getElementById('exp-content');cont.innerHTML='';
+  var refresh=function(){renderDash();autoSave();};
+  ['capital','other'].forEach(function(type){
+    var label=type==='capital'?'🔧 Capital Expenditure':'📄 Other Expenditure';
+    var sec=document.createElement('div');sec.className='section';sec.innerHTML='<div class="sec-head"><div class="title">'+label+'</div><span class="badge">Click to edit</span></div>';
+    var wrap=document.createElement('div');wrap.className='tbl-wrap';var tbl=document.createElement('table');
+    tbl.innerHTML='<thead><tr><th style="min-width:140px">Item</th>'+MN.map(function(m){return '<th style="min-width:70px">'+m.slice(0,3)+'</th>';}).join('')+'<th style="min-width:78px">Total</th><th></th></tr></thead>';
+    var tbody=document.createElement('tbody');
+    Object.keys(exp[type]).forEach(function(k){
+      var vals=exp[type][k];var tr=document.createElement('tr');var ntd=document.createElement('td');
+      var ni=document.createElement('input');ni.type='text';ni.className='name-inp';ni.value=k;ni.addEventListener('change',function(){var nk=ni.value.trim();if(nk&&nk!==k&&!exp[type][nk]){exp[type][nk]=exp[type][k];delete exp[type][k];autoSave();renderExp();}});ntd.appendChild(ni);tr.appendChild(ntd);
+      MN.forEach(function(_,i){var td=document.createElement('td');(function(key){var inp=document.createElement('input');inp.type='number';inp.step='0.01';inp.className='ni rv';inp.value=exp[type][key][i]||'';inp.placeholder='0';inp.addEventListener('focus',function(){inp.select();});inp.addEventListener('input',function(){exp[type][key][i]=parseFloat(inp.value)||0;refresh();});td.appendChild(inp);})(k);tr.appendChild(td);});
+      var totTd=document.createElement('td');totTd.className='comp red';totTd.textContent=fmt(sum(vals));tr.appendChild(totTd);
+      var dTd=document.createElement('td');(function(key){var b=document.createElement('button');b.className='btn-d';b.title='Delete';b.textContent='✕';b.onclick=function(){delete exp[type][key];autoSave();renderExp();};dTd.appendChild(b);})(k);tr.appendChild(dTd);tbody.appendChild(tr);
+    });
+    var totByM=MN.map(function(_,i){return Object.values(exp[type]).reduce(function(s,a){return s+(a[i]||0);},0);});
+    var totTr=document.createElement('tr');totTr.className='tot';totTr.innerHTML='<td style="padding-left:12px">Total</td>';
+    totByM.forEach(function(t){var td=document.createElement('td');td.className='comp red';td.textContent=t?fmt(t):'—';totTr.appendChild(td);});
+    var tG=document.createElement('td');tG.className='comp red';tG.textContent=fmt(sum(totByM));totTr.appendChild(tG);totTr.appendChild(document.createElement('td'));tbody.appendChild(totTr);tbl.appendChild(tbody);wrap.appendChild(tbl);sec.appendChild(wrap);
+    var addF=document.createElement('div');addF.className='add-form';addF.innerHTML='<span style="font-size:12px;color:#666">Add row:</span><input type="text" id="new-'+type+'" placeholder="Item name" style="max-width:180px"><button class="btn btn-p" onclick="addExpRow(\''+y+'\',\''+type+'\')">+ Add</button>';sec.appendChild(addF);cont.appendChild(sec);
+  });
+  var cSec=document.createElement('div');cSec.className='section';cSec.innerHTML='<div class="sec-head"><div class="title">🏢 Condo Related</div><span class="badge">Click to edit</span></div>';
+  var cWrap=document.createElement('div');cWrap.className='tbl-wrap';var cTbl=document.createElement('table');cTbl.innerHTML='<thead><tr><th style="min-width:140px">Unit/Item</th>'+MN.map(function(m){return '<th style="min-width:70px">'+m.slice(0,3)+'</th>';}).join('')+'<th>Total</th><th></th></tr></thead>';
+  var cBody=document.createElement('tbody');
+  var gL=document.createElement('tr');gL.className='grp-lbl';gL.innerHTML='<td colspan="15" style="color:#0F6E56">Rental Income</td>';cBody.appendChild(gL);
+  Object.keys(exp.condo.gain).forEach(function(k){
+    var vals=exp.condo.gain[k];var tr=document.createElement('tr');var td0=document.createElement('td');var ni=document.createElement('input');ni.type='text';ni.className='name-inp';ni.value=k;ni.style.color='#0F6E56';ni.addEventListener('change',function(){var nk=ni.value.trim();if(nk&&nk!==k&&!exp.condo.gain[nk]){exp.condo.gain[nk]=exp.condo.gain[k];delete exp.condo.gain[k];autoSave();renderExp();}});td0.appendChild(ni);tr.appendChild(td0);
+    MN.forEach(function(_,i){var td=document.createElement('td');(function(key){var inp=document.createElement('input');inp.type='number';inp.step='0.01';inp.className='ni gv';inp.value=exp.condo.gain[key][i]||'';inp.placeholder='0';inp.addEventListener('focus',function(){inp.select();});inp.addEventListener('input',function(){exp.condo.gain[key][i]=parseFloat(inp.value)||0;refresh();});td.appendChild(inp);})(k);tr.appendChild(td);});
+    var tTd=document.createElement('td');tTd.className='comp green';tTd.textContent=fmt(sum(vals));tr.appendChild(tTd);var dTd=document.createElement('td');(function(key){var b=document.createElement('button');b.className='btn-d';b.title='Delete';b.textContent='✕';b.onclick=function(){delete exp.condo.gain[key];autoSave();renderExp();};dTd.appendChild(b);})(k);tr.appendChild(dTd);cBody.appendChild(tr);
+  });
+  var gByM=MN.map(function(_,i){return Object.values(exp.condo.gain).reduce(function(s,a){return s+(a[i]||0);},0);});
+  var gTotTr=document.createElement('tr');gTotTr.className='tot';gTotTr.innerHTML='<td style="padding-left:12px">Total Gain</td>';gByM.forEach(function(t){var td=document.createElement('td');td.className='comp green';td.textContent=t?fmt(t):'—';gTotTr.appendChild(td);});var gG=document.createElement('td');gG.className='comp green';gG.textContent=fmt(sum(gByM));gTotTr.appendChild(gG);gTotTr.appendChild(document.createElement('td'));cBody.appendChild(gTotTr);
+  var eL=document.createElement('tr');eL.className='grp-lbl';eL.innerHTML='<td colspan="15" style="color:#c0392b">Condo Expenses</td>';cBody.appendChild(eL);
+  Object.keys(exp.condo.exp).forEach(function(k){
+    var vals=exp.condo.exp[k];var tr=document.createElement('tr');var td0=document.createElement('td');var ni=document.createElement('input');ni.type='text';ni.className='name-inp';ni.value=k;ni.style.color='#c0392b';ni.addEventListener('change',function(){var nk=ni.value.trim();if(nk&&nk!==k&&!exp.condo.exp[nk]){exp.condo.exp[nk]=exp.condo.exp[k];delete exp.condo.exp[k];autoSave();renderExp();}});td0.appendChild(ni);tr.appendChild(td0);
+    MN.forEach(function(_,i){var td=document.createElement('td');(function(key){var inp=document.createElement('input');inp.type='number';inp.step='0.01';inp.className='ni rv';inp.value=exp.condo.exp[key][i]||'';inp.placeholder='0';inp.addEventListener('focus',function(){inp.select();});inp.addEventListener('input',function(){exp.condo.exp[key][i]=parseFloat(inp.value)||0;refresh();});td.appendChild(inp);})(k);tr.appendChild(td);});
+    var tTd=document.createElement('td');tTd.className='comp red';tTd.textContent='('+fmt(Math.abs(sum(vals)))+')';tr.appendChild(tTd);var dTd=document.createElement('td');(function(key){var b=document.createElement('button');b.className='btn-d';b.title='Delete';b.textContent='✕';b.onclick=function(){delete exp.condo.exp[key];autoSave();renderExp();};dTd.appendChild(b);})(k);tr.appendChild(dTd);cBody.appendChild(tr);
+  });
+  cTbl.appendChild(cBody);cWrap.appendChild(cTbl);cSec.appendChild(cWrap);
+  var addC=document.createElement('div');addC.className='add-form';addC.innerHTML='<span style="font-size:12px;color:#666">Add:</span><select id="condo-type"><option value="gain">Rental Income</option><option value="exp">Expense</option></select><input type="text" id="new-condo" placeholder="Unit or item" style="max-width:160px"><button class="btn btn-p" onclick="addCondoRow(\''+y+'\')">+ Add</button>';cSec.appendChild(addC);cont.appendChild(cSec);
+}
+function addExpRow(y,type){var inp=document.getElementById('new-'+type);var name=(inp.value||'').trim();if(!name){toast('Enter item name','#c0392b');return;}if(D[y].exp[type][name]){toast('Already exists','#c0392b');return;}D[y].exp[type][name]=new Array(12).fill(0);inp.value='';toast('"'+name+'" added!');autoSave();renderExp();}
+function addCondoRow(y){var type=document.getElementById('condo-type').value;var inp=document.getElementById('new-condo');var name=(inp.value||'').trim();if(!name){toast('Enter a name','#c0392b');return;}if(D[y].exp.condo[type][name]){toast('Already exists','#c0392b');return;}D[y].exp.condo[type][name]=new Array(12).fill(0);inp.value='';toast('"'+name+'" added!');autoSave();renderExp();}
+
+// Print Report
+function renderReport(){
+  var y=repY,mi=parseInt(document.getElementById('rep-mo').value);
+  var exp=D[y].exp,sb=salesByMonth(y),cb=costByMonth(y);
+  var sales=sb[mi],cost=cb[mi],netP=sales-cost;
+  var openBal=D[y].openBal[mi],closeBal=D[y].closeBal[mi];
+  var capTotal=Object.values(exp.capital).reduce(function(s,a){return s+(a[mi]||0);},0);
+  var otherTotal=Object.values(exp.other).reduce(function(s,a){return s+(a[mi]||0);},0);
+  var condoGain=Object.values(exp.condo.gain).reduce(function(s,a){return s+(a[mi]||0);},0);
+  var condoExp=Object.values(exp.condo.exp).reduce(function(s,a){return s+(a[mi]||0);},0);
+  var salesRows='';Object.keys(D[y].inflow).forEach(function(rk){var row=D[y].inflow[rk];var kg=row.weight[mi]||0,ap=row.avgPrice[mi]||0,amt=row.amount[mi]||0;salesRows+='<tr><td style="padding:4px 8px">'+rk+'</td><td style="padding:4px 8px;text-align:right">'+(kg>0?kg.toFixed(2)+' kg':'—')+'</td><td style="padding:4px 8px;text-align:right">'+(ap>0?fmt(ap)+'/kg':'—')+'</td><td style="padding:4px 8px;text-align:right;font-weight:700;color:#0F6E56">'+fmt(amt)+'</td></tr>';});
+  var costRows='';Object.keys(D[y].cost).forEach(function(cat){var v=D[y].cost[cat][mi]||0;if(v>0)costRows+='<tr><td style="padding:4px 8px">'+cat+'</td><td style="padding:4px 8px;text-align:right;color:#c0392b">'+fmt(v)+'</td></tr>';});
+  var capRows='';Object.keys(exp.capital).forEach(function(k){var v=exp.capital[k][mi]||0;if(v>0)capRows+='<tr><td style="padding:4px 8px">'+k+'</td><td style="padding:4px 8px;text-align:right;color:#c0392b">'+fmt(v)+'</td></tr>';});
+  var otherRows='';Object.keys(exp.other).forEach(function(k){var v=exp.other[k][mi]||0;if(v>0)otherRows+='<tr><td style="padding:4px 8px">'+k+'</td><td style="padding:4px 8px;text-align:right;color:#c0392b">'+fmt(v)+'</td></tr>';});
+  var cgRows='',ceRows='';
+  Object.keys(exp.condo.gain).forEach(function(k){var v=exp.condo.gain[k][mi]||0;if(v>0)cgRows+='<tr><td style="padding:4px 8px">'+k+'</td><td style="padding:4px 8px;text-align:right;color:#0F6E56">'+fmt(v)+'</td></tr>';});
+  Object.keys(exp.condo.exp).forEach(function(k){var v=exp.condo.exp[k][mi]||0;if(v<0)ceRows+='<tr><td style="padding:4px 8px">'+k+'</td><td style="padding:4px 8px;text-align:right;color:#c0392b">('+fmt(Math.abs(v))+')</td></tr>';});
+  var hs='padding:6px 10px;font-weight:600;font-size:12px;color:#fff;border-radius:4px 4px 0 0';
+  var ts='width:100%;border-collapse:collapse;font-size:11px;border:1px solid #ddd;border-top:none;margin-bottom:10px';
+  var trs='font-weight:700;border-top:1px solid #ccc';
+  document.getElementById('rep-content').innerHTML=
+  '<div style="font-family:system-ui,sans-serif;max-width:900px;margin:0 auto">'+
+  '<div style="text-align:center;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid #185FA5">'+
+    '<div style="font-size:20px;font-weight:700;color:#185FA5">RE: PRAWN FARM</div>'+
+    '<div style="font-size:15px;font-weight:600;margin-top:4px">Monthly Cash Flow & Expenditure Report</div>'+
+    '<div style="font-size:13px;color:#666;margin-top:4px">'+MN[mi]+' '+y+'</div>'+
+    '<div style="font-size:11px;color:#aaa;margin-top:2px">Printed: '+new Date().toLocaleDateString('en-MY',{day:'2-digit',month:'long',year:'numeric'})+'</div>'+
+  '</div>'+
+  '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px">'+
+    '<div style="border:1px solid #ddd;border-radius:6px;padding:8px;text-align:center"><div style="font-size:10px;color:#777;margin-bottom:3px">Opening Balance</div><div style="font-size:13px;font-weight:700;color:#185FA5">'+fmt(openBal)+'</div></div>'+
+    '<div style="border:1px solid #ddd;border-radius:6px;padding:8px;text-align:center"><div style="font-size:10px;color:#777;margin-bottom:3px">Total Sales</div><div style="font-size:13px;font-weight:700;color:#0F6E56">'+fmt(sales)+'</div></div>'+
+    '<div style="border:1px solid #ddd;border-radius:6px;padding:8px;text-align:center"><div style="font-size:10px;color:#777;margin-bottom:3px">Total Cost</div><div style="font-size:13px;font-weight:700;color:#c0392b">'+fmt(cost)+'</div></div>'+
+    '<div style="border:1px solid #ddd;border-radius:6px;padding:8px;text-align:center"><div style="font-size:10px;color:#777;margin-bottom:3px">Net Profit</div><div style="font-size:13px;font-weight:700;color:'+(netP>=0?'#0F6E56':'#c0392b')+'">'+fmt(netP)+'</div></div>'+
+    '<div style="border:1px solid #ddd;border-radius:6px;padding:8px;text-align:center"><div style="font-size:10px;color:#777;margin-bottom:3px">Closing Balance</div><div style="font-size:13px;font-weight:700;color:#185FA5">'+fmt(closeBal)+'</div></div>'+
+  '</div>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'+
+    '<div>'+
+      '<div style="'+hs+';background:#0F6E56">Sales Detail</div>'+
+      '<table style="'+ts+'"><thead><tr><th style="padding:5px 8px;background:#e8f5f1;text-align:left">Source</th><th style="padding:5px 8px;background:#e8f5f1;text-align:right">Weight</th><th style="padding:5px 8px;background:#e8f5f1;text-align:right">RM/kg</th><th style="padding:5px 8px;background:#e8f5f1;text-align:right">Amount</th></tr></thead><tbody>'+salesRows+'<tr style="'+trs+';background:#e8f5f1"><td style="padding:5px 8px">TOTAL SALES</td><td></td><td></td><td style="padding:5px 8px;text-align:right;color:#0F6E56">'+fmt(sales)+'</td></tr></tbody></table>'+
+      '<div style="'+hs+';background:#c0392b">Cost Breakdown</div>'+
+      '<table style="'+ts+'"><thead><tr><th style="padding:5px 8px;background:#fef0f0;text-align:left">Category</th><th style="padding:5px 8px;background:#fef0f0;text-align:right">Amount</th></tr></thead><tbody>'+(costRows||'<tr><td style="padding:5px 8px;color:#aaa" colspan="2">No entries</td></tr>')+'<tr style="'+trs+';background:#fde8e8"><td style="padding:5px 8px">TOTAL COST</td><td style="padding:5px 8px;text-align:right;color:#c0392b">'+fmt(cost)+'</td></tr></tbody></table>'+
+      '<div style="padding:8px 12px;background:'+(netP>=0?'#e8f5f1':'#fde8e8')+';border-radius:6px;text-align:right;font-weight:700;font-size:13px;color:'+(netP>=0?'#0F6E56':'#c0392b')+'">Net Profit: '+fmt(netP)+'</div>'+
+    '</div>'+
+    '<div>'+
+      '<div style="'+hs+';background:#854F0B">Capital Expenditure</div>'+
+      '<table style="'+ts+'"><thead><tr><th style="padding:5px 8px;background:#faeeda;text-align:left">Item</th><th style="padding:5px 8px;background:#faeeda;text-align:right">Amount</th></tr></thead><tbody>'+(capRows||'<tr><td style="padding:5px 8px;color:#aaa" colspan="2">No entries</td></tr>')+'<tr style="'+trs+';background:#faeeda"><td style="padding:5px 8px">TOTAL</td><td style="padding:5px 8px;text-align:right;color:#854F0B">'+fmt(capTotal)+'</td></tr></tbody></table>'+
+      '<div style="'+hs+';background:#555">Other Expenditure</div>'+
+      '<table style="'+ts+'"><thead><tr><th style="padding:5px 8px;background:#f3f4f6;text-align:left">Item</th><th style="padding:5px 8px;background:#f3f4f6;text-align:right">Amount</th></tr></thead><tbody>'+(otherRows||'<tr><td style="padding:5px 8px;color:#aaa" colspan="2">No entries</td></tr>')+'<tr style="'+trs+';background:#f3f4f6"><td style="padding:5px 8px">TOTAL</td><td style="padding:5px 8px;text-align:right">'+fmt(otherTotal)+'</td></tr></tbody></table>'+
+      '<div style="'+hs+';background:#185FA5">Condo Related</div>'+
+      '<table style="'+ts+'"><thead><tr><th style="padding:5px 8px;background:#e6f1fb;text-align:left;color:#0F6E56">Rental Income</th><th style="padding:5px 8px;background:#e6f1fb;text-align:right">Amount</th></tr></thead><tbody>'+(cgRows||'<tr><td style="padding:5px 8px;color:#aaa" colspan="2">—</td></tr>')+'<tr style="background:#e6f1fb;font-weight:600"><td style="padding:5px 8px">Total Gain</td><td style="padding:5px 8px;text-align:right;color:#0F6E56">'+fmt(condoGain)+'</td></tr><tr><td style="padding:5px 8px;font-weight:600;color:#c0392b">Condo Expenses</td><td></td></tr>'+(ceRows||'<tr><td style="padding:5px 8px;color:#aaa" colspan="2">—</td></tr>')+'<tr style="background:#fde8e8;font-weight:600"><td style="padding:5px 8px">Total Expenses</td><td style="padding:5px 8px;text-align:right;color:#c0392b">('+fmt(Math.abs(condoExp))+')</td></tr><tr style="'+trs+';background:#e6f1fb"><td style="padding:5px 8px">NET CONDO</td><td style="padding:5px 8px;text-align:right;color:'+(condoGain+condoExp>=0?'#0F6E56':'#c0392b')+'">'+fmt(condoGain+condoExp)+'</td></tr></tbody></table>'+
+    '</div>'+
+  '</div>'+
+  '<div style="margin-top:16px;padding-top:10px;border-top:1px solid #ddd;font-size:10px;color:#aaa;text-align:center">RE: PRAWN FARM · '+MN[mi]+' '+y+' · Generated from Prawn Farm Cash Flow Tracker</div>'+
+  '</div>';
+}
+</script>
+</body>
+</html>
